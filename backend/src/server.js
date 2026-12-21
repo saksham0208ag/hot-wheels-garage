@@ -27,6 +27,7 @@ const fail = (res, message, status = 400) => res.status(status).json({ success: 
 app.get('/api/health', (req,res) => ok(res,{ status:'ok', timestamp:new Date().toISOString() }));
 
 const OFFICIAL_RELEASE_SOURCES = [
+  'https://shop.mattel.com/collections/hot-wheels-new-arrivals/products.json?limit=250',
   'https://shop.mattel.com/collections/hot-wheels-premium/products.json?limit=250',
   'https://shop.mattel.com/collections/hot-wheels-collectors/products.json?limit=250'
 ];
