@@ -70,7 +70,9 @@ The frontend output is in `frontend/dist`. The API runs from `backend/src/server
 
 ## Automatic official release updates
 
-The API automatically syncs vehicle listings from the official Mattel Shop Premium and Collector collections at startup and every six hours. The source host is allowlisted to `shop.mattel.com`; no external API key is required.
+The API automatically syncs vehicle listings from the official Mattel Shop Premium and Collector collections at startup and every hour. The source host is allowlisted to `shop.mattel.com`; no external API key is required.
+
+A GitHub Actions workflow in `.github/workflows/release-sync.yml` also calls the public sync endpoint hourly. This keeps updates running when the free Render service sleeps between requests. GitHub Actions scheduling may be delayed by a few minutes during periods of heavy load.
 
 To override the official source URL list, set `HOT_WHEELS_RELEASE_SOURCE_URL` in `backend\.env` to a comma-separated list of `shop.mattel.com` collection JSON URLs. The dashboard bell shows unread official releases and clears the red dot when opened.
 

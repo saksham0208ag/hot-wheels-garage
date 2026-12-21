@@ -518,5 +518,5 @@ mongoose.connect(mongoUri).then(async()=>{
   const port=process.env.PORT||5000;
   app.listen(port,()=>console.log(`HOT WHEELS GARAGE API on ${port}`));
   syncOfficialReleases().catch(error=>console.error('Initial official release sync failed:',error.message));
-  setInterval(()=>syncOfficialReleases().catch(error=>console.error('Scheduled official release sync failed:',error.message)),6*60*60*1000);
+  setInterval(()=>syncOfficialReleases().catch(error=>console.error('Scheduled official release sync failed:',error.message)),60*60*1000);
 }).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1);});
