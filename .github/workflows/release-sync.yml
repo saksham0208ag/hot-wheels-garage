@@ -18,10 +18,10 @@ jobs:
           RELEASE_SYNC_URL: https://hot-wheels-garage-api.onrender.com/api/releases/fetch
         run: |
           curl --fail --show-error --silent \
-            --retry 8 \
+            --retry 3 \
             --retry-all-errors \
             --retry-delay 30 \
-            --max-time 45 \
+            --max-time 90 \
             --request POST \
             --header "Content-Type: application/json" \
             --data '{}' \
