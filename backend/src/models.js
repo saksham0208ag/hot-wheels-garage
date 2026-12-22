@@ -46,6 +46,8 @@ const releaseSchema = new Schema({
   referenceUrl: { type: String, default: '' },
   sourceKey: { type: String },
   sourceName: { type: String, default: '' },
+  alertHandled: { type: Boolean, default: false },
+  alertHandledAt: Date,
   notes: { type: String, default: '' },
   favourite: { type: Boolean, default: false }
 }, timestamps);

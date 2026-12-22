@@ -292,27 +292,55 @@ app.post('/api/releases/fetch', async (req,res,next) => {
 
 app.get('/api/releases/notifications', async (req,res,next) => {
   try {
-    const seenSetting = await Settings.findOne({ key:'releaseNotificationSeenAt' }).lean();
-    const seenAt = seenSetting?.value ? new Date(seenSetting.value) : null;
-    const filter = { sourceKey: { $exists:true, $ne:'' } };
-    if (seenAt && !Number.isNaN(seenAt.getTime())) filter.createdAt = { $gt:seenAt };
+    const filter = {
+      sourceKey: { $exists:true, $ne:'' },
+      alertHandled: { $ne:true }
+    };
     const [items,unreadCount] = await Promise.all([
       Release.find(filter).sort({ createdAt:-1 }).limit(10).lean(),
       Release.countDocuments(filter)
     ]);
-    ok(res,{ items, unreadCount, seenAt });
+    ok(res,{ items, unreadCount });
   } catch(e) { next(e); }
 });
 
-app.post('/api/releases/notifications/read', async (req,res,next) => {
+app.post('/api/releases/:id/alert-action', async (req,res,next) => {
   try {
-    const seenAt = new Date();
-    await Settings.findOneAndUpdate(
-      { key:'releaseNotificationSeenAt' },
-      { key:'releaseNotificationSeenAt', value:seenAt },
-      { upsert:true, returnDocument:'after' }
-    );
-    ok(res,{ seenAt, unreadCount:0 });
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res,'Invalid release ID',400);
+    const action = normalize(req.body.action);
+    if (!['dismiss','wishlist'].includes(action)) return fail(res,'Action must be dismiss or wishlist',400);
+
+    const release = await Release.findById(req.params.id).lean();
+    if (!release) return fail(res,'Release not found',404);
+
+    if (action === 'wishlist') {
+      const owned = await Car.find({ status:'Owned' }).lean().then(items => items.find(car => releaseMatches(car, release)));
+      if (owned) return fail(res,'This release is already owned in My Collection',409);
+
+      const existing = await Wishlist.findOne({ releaseId:release._id }).lean();
+      const legacyExisting = existing || await Wishlist.find().lean().then(items => items.find(item => releaseMatches(item, release)));
+      if (!legacyExisting) {
+        await Wishlist.create({
+          modelName:release.modelName,
+          brand:release.brand,
+          series:release.series || '',
+          releaseId:release._id,
+          castingNumber:release.castingNumber || '',
+          expectedPrice:release.expectedRetailPrice || 0,
+          priority:'Medium',
+          releaseYear:release.releaseYear,
+          referenceUrl:release.referenceUrl || '',
+          matchKey:makeMatchKey(release),
+          notes:release.notes || ''
+        });
+      }
+    }
+
+    await Release.findByIdAndUpdate(req.params.id, {
+      alertHandled:true,
+      alertHandledAt:new Date()
+    });
+    ok(res,{ action, releaseId:String(release._id) });
   } catch(e) { next(e); }
 });
 

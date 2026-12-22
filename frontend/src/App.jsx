@@ -31,13 +31,8 @@ function ReleaseBell(){
   const [open,setOpen]=useState(false);
   const [fetching,setFetching]=useState(false);
   const [actionError,setActionError]=useState('');
+  const [pendingId,setPendingId]=useState('');
   const unread=data?.unreadCount||0;
-
-  useEffect(()=>{
-    if(!open||unread<=0) return;
-    setActionError('');
-    api.post('/releases/notifications/read', {}).then(reload).catch(e=>setActionError(e.message));
-  },[open]);
 
   const refresh=async()=>{
     setFetching(true);
@@ -49,6 +44,20 @@ function ReleaseBell(){
       setActionError(e.message);
     } finally {
       setFetching(false);
+    }
+  };
+
+  const handleAlert=async(release,action)=>{
+    if(pendingId) return;
+    setPendingId(release._id);
+    setActionError('');
+    try {
+      await api.post('/releases/'+release._id+'/alert-action',{ action });
+      reload();
+    } catch(e) {
+      setActionError(e.message);
+    } finally {
+      setPendingId('');
     }
   };
 
@@ -65,6 +74,22 @@ function ReleaseBell(){
         <p>{release.brand} · {release.series||'Series not listed'} · {release.releaseYear||'Year not listed'}</p>
         <small>{release.sourceName||'Official source'} · {release.castingNumber||'SKU not listed'}</small>
         {release.referenceUrl&&<a href={release.referenceUrl} target="_blank" rel="noreferrer">View official source</a>}
+        <div className="alert-actions">
+          <button
+            className="alert-dismiss"
+            disabled={pendingId===release._id}
+            title="Dismiss alert"
+            aria-label="Dismiss alert"
+            onClick={()=>handleAlert(release,'dismiss')}
+          ><X/></button>
+          <button
+            className="alert-wishlist"
+            disabled={pendingId===release._id}
+            title="Save to wishlist"
+            aria-label="Save to wishlist"
+            onClick={()=>handleAlert(release,'wishlist')}
+          ><Heart/></button>
+        </div>
       </article>):<p className="release-empty">No new official releases yet.</p>)}
     </div>}
   </div>
